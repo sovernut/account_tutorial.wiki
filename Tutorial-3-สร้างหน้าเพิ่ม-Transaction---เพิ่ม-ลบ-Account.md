@@ -5,6 +5,13 @@
 * add transaction
 
 ### Add Account
+เข้าไปใน index.html เพื่อเพิ่มฟอร์มสำหรับเพิ่ม Account
+
+{% csrf_token %} มีไว้เพื่อป้องกัน [Cross Site Request Forgery](https://docs.djangoproject.com/en/1.10/ref/csrf/)
+
+`<form action="{% url 'add_account' %}" method="post">` เมื่อกดเรียกหน้า add_account และส่งข้อมูลในฟอร์มนี้ไปด้วย
+
+เช่น account_name
 ```html
 <ul>
 {% for a in account %}
@@ -20,6 +27,13 @@
 <input type="submit" value="Add Accout" />
 </form>
 ```
+เพิ่มฟังก์ชั่น add_account ใน views.py 
+
+`get_name = request.POST['account_name']` คือการรับค่าจาก account_name 
+
+ใช้ try except เพื่อเวลาเจอ Error จะเข้าไปทำใน except (เช่น กำหนด error message)
+
+`if get_name.isalpha()` เป็นการเช็คว่าเป็นตัว alphabet หรือไม่ จากนั้นก็ทำการสร้างและเซฟ account
 ```python
 from django.urls import reverse
 from django.http import HttpResponse, HttpResponseRedirect
@@ -35,10 +49,13 @@ def add_account(request):
             a.save()
     return HttpResponseRedirect(reverse('index'))
 ```
+เพิ่ม url ใน urls.py
 ```python
 url(r'^addaccount$', views.add_account, name='add_account'),
 ```
 ### Delete Account
+เข้าไปใน index.html เพื่อเพิ่ม radio สำหรับลบแต่ละ Account โดยมี value คือ _ไอดีของ Account_
+
 ```html
 <ul>
 {% for a in account %}
@@ -60,6 +77,7 @@ url(r'^addaccount$', views.add_account, name='add_account'),
 
 {{ error_msg }}
 ```
+เพิ่มฟังก์ชั่น del_account ใน views.py เหมือน Add Account เปลี่ยนจาก save เป็น delete
 ```python
 def del_account(request):
     error_msg = ""
@@ -72,10 +90,14 @@ def del_account(request):
         a.delete()
     return HttpResponseRedirect(reverse('index'))
 ```
+เพิ่มใน urls.py
 ```python
 url(r'^delaccount$', views.del_account, name='del_account'),
 ```
 ### Edit Account Name
+เพิ่มใน detail.html
+
+`{% url 'editname' account.id %}` เมื่อกด submit form แล้วจะไปเรียก urls ที่มี name='editname' แล้วส่งค่า account.id เป็น argument ด้วย
 ```html
 <form action="{% url 'editname' account.id %}" method="post">
 {% csrf_token %}
@@ -86,6 +108,7 @@ Name:
 <input type="submit" class="button" value="Edit" />
 </form>
 ```
+views.py เหมือนกับ Add Account ต่างตรงที่ทำการเปลี่ยนชื่อแล้วเซฟ
 ```python
 def editname(request,account_id):
     account = get_object_or_404(Account, pk=account_id)
@@ -98,10 +121,14 @@ def editname(request,account_id):
         account.save()
     return HttpResponseRedirect(reverse('detail', args=(account_id,)))
 ```
+urls.py
 ```python
 url(r'^editname/(?P<account_id>[0-9]+)$',views.editname,name='editname'),
 ```
 ### Add Transaction
+เพิ่มใน detail.html
+
+เมื่อกด submit ให้ฟอร์มลิงก์ไปที่ addtrans
 ```html
 {# ------------------Add Transaction ------------------ #}
 <h1>Add Transaction</h1>
@@ -117,6 +144,13 @@ url(r'^editname/(?P<account_id>[0-9]+)$',views.editname,name='editname'),
 <input type="submit" class="button" value="Add transaction" />
 </form>
 ```
+เพิ่มใน views.py 
+
+รับค่าจาก input แต่ละตัว
+
+`if get_ttype == 'expense':` เมื่อชนิดเป็น รายจ่าย จะให้เลขติดลบ
+
+`account.total = account.total + get_value` อัพเดทค่า total (จำนวนเงินทั้งหมด) ของ Account นั้น
 ```python
 def add_transaction(request,account_id):
     account = get_object_or_404(Account, pk=account_id)
@@ -134,6 +168,7 @@ def add_transaction(request,account_id):
         account.transaction_set.create(detail=get_detail,value=get_value,date=timezone.now())
     return HttpResponseRedirect(reverse('detail', args=(account_id,)))
 ```
+เพิ่ม urls.py โดยมี account_id เป็น paremeter (เป็นเลข 0-9 ตั้งแต่ 1 ตัวขึ้นไป)
 ```python
 url(r'^(?P<account_id>[0-9]+)/add_trans$',views.add_transaction,name='addtrans'),
 ```
