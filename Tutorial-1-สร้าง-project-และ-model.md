@@ -56,5 +56,5 @@ INSTALLED_APPS = [
 เมื่อมีการสร้าง Model แล้ว จะต้องบอกให้ django รับรู้และสร้าง database ขึ้นมาด้วยคำสั่งด้านล่างนี้
 ```python
 python manage.py makemigrations account
-python manage.py makemigrate
+python manage.py migrate
 ```
